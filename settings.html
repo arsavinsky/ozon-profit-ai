@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подключение Ozon</title><link rel="stylesheet" href="/style.css"></head><body><main class="wrap"><nav class="nav"><a class="logo" href="/" style="color:white;text-decoration:none">OZON<span>PROFIT AI</span></a><a class="btn" href="/dashboard">← Дашборд</a></nav><div class="top"><div><h1>Подключение кабинета Ozon</h1><p class="muted">Ключ используется серверной функцией и не сохраняется в этой демо-версии.</p></div></div><section class="grid2"><div class="panel"><form id="connect" class="form"><label>Client-Id<input id="clientId" required placeholder="ID кабинета продавца"></label><label>Api-Key<input id="apiKey" required type="password" placeholder="Ключ Seller API"></label><button id="testBtn" class="btn blue">Проверить подключение</button><div id="result" class="muted"></div></form></div><div><div class="panel"><h2>Где взять ключи</h2><ol class="muted"><li>Откройте кабинет продавца Ozon.</li><li>Перейдите в настройки API.</li><li>Создайте ключ с доступом к финансам и товарам.</li><li>Вставьте Client-Id и Api-Key слева.</li></ol></div><div class="panel section"><h2>Безопасность</h2><p class="muted">В production ключ необходимо шифровать перед сохранением в Supabase. Secret key базы и ключ шифрования должны находиться только в Environment Variables Vercel.</p></div></div></section></main><script>
+document.getElementById('connect').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = document.getElementById('testBtn');
+  const result = document.getElementById('result');
+  button.disabled = true;
+  button.textContent = 'Проверяем…';
+  result.textContent = '';
+
+  try {
+    const response = await fetch('/api/ozon-test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientId: document.getElementById('clientId').value.trim(),
+        apiKey: document.getElementById('apiKey').value.trim()
+      })
+    });
+
+    const raw = await response.text();
+    let data;
+    try { data = JSON.parse(raw); } catch { data = { error: raw || `HTTP ${response.status}` }; }
+
+    if (response.ok && data.ok) {
+      result.textContent = data.warehouses === null
+        ? 'Кабинет Ozon успешно подключён'
+        : `Кабинет Ozon успешно подключён. Складов: ${data.warehouses}`;
+      result.style.color = '#73e0a9';
+    } else {
+      result.textContent = [data.error, data.hint].filter(Boolean).join(' — ');
+      result.style.color = '#ff8d9a';
+    }
+  } catch (error) {
+    result.textContent = `Не найден серверный API-маршрут: ${error.message}. Проверьте развёртывание папки api на Vercel.`;
+    result.style.color = '#ff8d9a';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Проверить подключение';
+  }
+});
+</script></body></html>
